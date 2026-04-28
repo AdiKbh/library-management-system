@@ -34,6 +34,7 @@ const SearchableSelect = ({
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef(null);
+  const dropdownRef = useRef(null);
   const [dropdownStyle, setDropdownStyle] = useState({});
 
   const selectedItem = options.find((opt) => opt[valueKey] === value);
@@ -57,7 +58,9 @@ const SearchableSelect = ({
     const handleClickOutside = (event) => {
       if (
         containerRef.current &&
-        !containerRef.current.contains(event.target)
+        !containerRef.current.contains(event.target) &&
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target)
       ) {
         setIsOpen(false);
         setSearch("");
@@ -67,10 +70,11 @@ const SearchableSelect = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Also close on scroll so the dropdown doesn't "float" away from the input
+  // Close on scroll, but NOT when the user is scrolling inside the dropdown itself
   useEffect(() => {
     if (!isOpen) return;
-    const handleScroll = () => {
+    const handleScroll = (e) => {
+      if (dropdownRef.current && dropdownRef.current.contains(e.target)) return;
       setIsOpen(false);
       setSearch("");
     };
@@ -88,6 +92,7 @@ const SearchableSelect = ({
   const dropdown = isOpen
     ? createPortal(
         <div
+          ref={dropdownRef}
           style={{ ...dropdownStyle, backgroundColor: "#0d1526" }}
           className="border border-white/10 rounded-xl shadow-2xl max-h-60 overflow-y-auto"
         >
@@ -104,7 +109,6 @@ const SearchableSelect = ({
                   (e.currentTarget.style.backgroundColor = "inherit")
                 }
                 onMouseDown={(e) => {
-                  // Prevent the input from losing focus before we record the selection
                   e.preventDefault();
                   onSelect(opt[valueKey]);
                   setIsOpen(false);
